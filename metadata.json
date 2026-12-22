@@ -1,0 +1,6 @@
+{
+  "name": "BEAMX – Smart RCC Beam Designer",
+  "description": "Real-time RCC beam structural analysis, IS 456:2000 limit state design, development length verification, reinforcement detailing, and PDF engineering report generation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

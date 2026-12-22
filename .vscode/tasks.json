@@ -1,0 +1,37 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "BEAMX: Install Dependencies",
+      "type": "shell",
+      "command": "npm install",
+      "windows": {
+        "command": "npm.cmd install"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "BEAMX: Start App (Port 3000)",
+      "type": "shell",
+      "command": "npm run dev",
+      "windows": {
+        "command": "npm.cmd run dev"
+      },
+      "isBackground": true,
+      "problemMatcher": [],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    },
+    {
+      "label": "BEAMX: Run Engineering Tests",
+      "type": "shell",
+      "command": "npx tsx tests/beamx.test.ts",
+      "windows": {
+        "command": "npx.cmd tsx tests/beamx.test.ts"
+      },
+      "problemMatcher": []
+    }
+  ]
+}
