@@ -1101,6 +1101,20 @@ export function BeamInputView({
               </div>
             )}
 
+            {result?.valid && result.safety_checks.some((c) => c.status !== 'SAFE') && (
+              <div className="mb-4 px-3 py-2.5 rounded-lg bg-amber-50 border border-amber-200 text-xs space-y-1.5">
+                <div className="font-semibold text-amber-900">Checks requiring adjustment</div>
+                {result.safety_checks
+                  .filter((c) => c.status !== 'SAFE')
+                  .map((c, idx) => (
+                    <div key={`${c.check}-${idx}`} className="text-amber-800">
+                      <span className="font-medium">{c.check}:</span>{' '}
+                      <span className="font-mono tabular-nums">{c.demand} vs {c.capacity}</span>
+                    </div>
+                  ))}
+              </div>
+            )}
+
             {result?.valid && result.section && result.analysis && result.reinforcement && result.deflection && result.development_length ? (
               <>
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-xs">

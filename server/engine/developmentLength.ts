@@ -84,19 +84,26 @@ export function verifyDevelopmentLengthAndAnchorage(params: {
   const checkBottomSupport = (side: 'left_support' | 'right_support', supportWidthMm: number, shearKn: number) => {
     const label = side === 'left_support' ? 'Bottom Tension Bars — Left Support' : 'Bottom Tension Bars — Right Support';
     const vSafe = Math.max(Math.abs(shearKn), 1.0);
-    // Cl. 26.2.3.3: For simply supported end confined by compressive reaction, 1.3 * M1/V + L0 >= Ld
-    const isConfined = input.support_condition === 'simply_supported';
-    const confinementFactor = isConfined ? 1.3 : 1.0;
-    const m1OverV = isConfined ? (confinementFactor * m1BotKnm * 1000) / vSafe : 0; // (kNm * 1000 / kN = mm)
+    // Cl. 26.2.3.3: At simple supports confined by compressive reaction, 1.3 * M1/V + L0 >= Ld;
+    // at fixed/continuous supports, 1.0 * M1/V + L0 >= Ld (hogging governs at support face).
+    const isSimplySupported = input.support_condition === 'simply_supported';
+    const hasMomentShift =
+      input.support_condition === 'simply_supported' ||
+      input.support_condition === 'fixed_ended' ||
+      input.support_condition === 'continuous';
+    const confinementFactor = isSimplySupported ? 1.3 : 1.0;
+    const m1OverV = hasMomentShift ? (confinementFactor * m1BotKnm * 1000) / vSafe : 0; // (kNm * 1000 / kN = mm)
 
-    // L0 extension beyond centre of support = min(supportWidth/2 - cover + hook) or max(d, 12*phi) limited by support width
+    // L0 extension beyond centre of support = supportWidth/2 - cover + hook
     const availableBeyondCenter = Math.max(0, supportWidthMm / 2 - section.clear_cover_mm);
     const codeL0 = Math.max(section.effective_depth_mm, 12 * bottomBars.bar_dia_mm);
     // Practical anchorage provided inside support including bend/hook contribution
     const hookVal = hookFactor * bottomBars.bar_dia_mm;
-    const effectiveL0 = isConfined ? Math.min(codeL0, availableBeyondCenter + hookVal + 12 * bottomBars.bar_dia_mm) : availableBeyondCenter + hookVal;
+    const effectiveL0 = hasMomentShift
+      ? Math.min(codeL0, availableBeyondCenter + hookVal + 12 * bottomBars.bar_dia_mm)
+      : availableBeyondCenter + hookVal;
 
-    const totalProvided = isConfined
+    const totalProvided = hasMomentShift
       ? m1OverV + availableBeyondCenter + hookVal
       : Math.max(supportWidthMm - section.clear_cover_mm + hookVal, 0);
 
@@ -119,13 +126,13 @@ export function verifyDevelopmentLengthAndAnchorage(params: {
       l0_extension_mm: round1(effectiveL0),
       hook_bend_allowance_mm: round1(hookVal),
       hook_bend_type: hookLabel,
-      available_anchorage_mm: round1(availableBeyondCenter + (isConfined ? m1OverV : 0)),
+      available_anchorage_mm: round1(availableBeyondCenter + (hasMomentShift ? m1OverV : 0)),
       anchorage_provided_mm: round1(totalProvided),
       utilization_pct: round1(util),
-      clause: isConfined ? 'IS 456 Cl. 26.2.1 & 26.2.3.3' : 'IS 456 Cl. 26.2.1 & 26.2.2.1',
+      clause: hasMomentShift ? 'IS 456 Cl. 26.2.1 & 26.2.3.3' : 'IS 456 Cl. 26.2.1 & 26.2.2.1',
       status,
-      note: isConfined
-        ? `1.3·M1/V (${round1(m1OverV)} mm) + embedment (${round1(availableBeyondCenter)} mm) + ${hookLabel} (${round1(hookVal)} mm)`
+      note: hasMomentShift
+        ? `${confinementFactor.toFixed(1)}·M1/V (${round1(m1OverV)} mm) + embedment (${round1(availableBeyondCenter)} mm) + ${hookLabel} (${round1(hookVal)} mm)`
         : `Embedment in support (${round1(Math.max(0, supportWidthMm - section.clear_cover_mm))} mm) + ${hookLabel} (${round1(hookVal)} mm)`,
     });
   };
@@ -178,7 +185,12 @@ export function verifyDevelopmentLengthAndAnchorage(params: {
       const straightEmbed = Math.max(0, supWidth - section.clear_cover_mm);
       // Continuous bars run continuously across interior support (extension >= Ld/3 + straight embedment)
       const contExtension = isContinuousInterior ? Math.max(ldTopTension, (section.effective_span_m * 1000) / 4) : 0;
-      const verticalLegAllowed = hookType === 'none' ? 0 : Math.min(ldTopTension - straightEmbed, Math.max(0, 12 * topBars.bar_dia_mm + topHookVal));
+      // Vertical leg inside the column joint when bent downward (up to core depth D - 2*cover, plus standard bend allowance)
+      const maxJointVerticalLeg = Math.max(12 * topBars.bar_dia_mm, section.overall_depth_mm - 2 * section.clear_cover_mm);
+      const verticalLegAllowed =
+        hookType === 'none'
+          ? 0
+          : Math.min(Math.max(0, ldTopTension - straightEmbed), maxJointVerticalLeg + topHookVal);
       const provided = isContinuousInterior ? contExtension : straightEmbed + Math.max(0, verticalLegAllowed);
       const status: DesignStatus = provided >= ldTopTension ? 'SAFE' : 'REQUIRES REVISION';
       checks.push({

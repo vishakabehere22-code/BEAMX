@@ -70,7 +70,7 @@ export function createDefaultBeamInput(type: BeamType = 'rectangular'): BeamInpu
         ]
       : undefined,
     width_mm: type === 't_beam' ? 300 : type === 'l_beam' ? 250 : 300,
-    overall_depth_mm: type === 't_beam' ? 600 : type === 'l_beam' ? 550 : type === 'cantilever' ? 450 : 500,
+    overall_depth_mm: type === 't_beam' ? 600 : type === 'l_beam' ? 550 : type === 'cantilever' ? 600 : 500,
     auto_effective_depth: true,
     clear_cover_mm: 25,
     aggregate_size_mm: 20,
